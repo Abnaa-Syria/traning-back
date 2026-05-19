@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model TrainingCategory {
+  id            Int      @id @default(autoincrement())
+  slug          String   @unique
+  name_ar       String
+  description_ar String?
+  icon          String?
+  courses       Course[]
+}
+
+model LocationCountry {
+  id      Int           @id @default(autoincrement())
+  code    String        @unique
+  name_ar String
+  cities  LocationCity[]
+}
+
+model LocationCity {
+  id         Int             @id @default(autoincrement())
+  country_id Int
+  name_ar    String
+  is_active  Boolean         @default(true)
+
+  country LocationCountry @relation(fields: [country_id], references: [id])
+  sessions CourseSession[]
+}
+
+model Course {
+  id             Int              @id @default(autoincrement())
+  category_id    Int
+  slug           String           @unique
+  title_ar       String
+  short_desc_ar  String
+  long_desc_ar   String
+  duration_days  Int
+  delivery_modes String          // comma separated: online,in_person,in_company
+
+  category TrainingCategory @relation(fields: [category_id], references: [id])
+  sessions CourseSession[]
+  trainers CourseTrainer[]
+}
+
+model CourseSession {
+  id            Int           @id @default(autoincrement())
+  course_id     Int
+  city_id       Int
+  start_date    DateTime
+  end_date      DateTime
+  year          Int
+  month         Int
+  delivery_mode String
+  is_published  Boolean       @default(true)
+  seats_limit   Int?
+
+  course Course       @relation(fields: [course_id], references: [id])
+  city   LocationCity @relation(fields: [city_id], references: [id])
+  registrations CourseRegistration[]
+}
+
+model Trainer {
+  id         Int            @id @default(autoincrement())
+  name_ar    String
+  title_ar   String
+  bio_ar     String
+  avatar_url String
+
+  courses CourseTrainer[]
+}
+
+model CourseTrainer {
+  course_id  Int
+  trainer_id Int
+
+  course  Course  @relation(fields: [course_id], references: [id])
+  trainer Trainer @relation(fields: [trainer_id], references: [id])
+
+  @@id([course_id, trainer_id])
+}
+
+model CourseRegistration {
+  id          Int      @id @default(autoincrement())
+  session_id  Int
+  full_name   String
+  job_title   String?
+  phone       String
+  email       String
+  country_ar  String?
+  company_name String?
+  notes       String?
+  agree_terms Boolean
+  created_at  DateTime @default(now())
+
+  session CourseSession @relation(fields: [session_id], references: [id])
+}
+
+model CorporateRequest {
+  id                     Int      @id @default(autoincrement())
+  company_name           String
+  contact_name           String
+  job_title              String?
+  email                  String
+  phone                  String
+  country_ar             String?
+  city_ar                String?
+  preferred_delivery_mode String?
+  topic_ar               String
+  message_ar             String?
+  created_at             DateTime @default(now())
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  password_hash String
+  role         String   @default("admin") // "admin" | "staff"
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+}
+
+
